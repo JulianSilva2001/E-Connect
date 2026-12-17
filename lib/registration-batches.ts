@@ -1,6 +1,6 @@
 import { db } from "@/lib/db";
 
-export const DEFAULT_MENTEE_BATCHES = ["Batch 22", "Batch 23", "Batch 24"];
+export const DEFAULT_MENTEE_BATCHES = ["Batch 22", "Batch 23", "Batch 24", "Batch 25"];
 
 export function normalizeBatchList(values: string[]) {
     const seen = new Set<string>();

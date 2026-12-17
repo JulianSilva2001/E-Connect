@@ -1,8 +1,5 @@
-import { RegisterForm } from "@/components/register-form";
-import { getAllowedMenteeBatches } from "@/lib/registration-batches";
+import { RegisterAccountForm } from "@/components/register-account-form";
 
-export default async function RegisterPage() {
-    const availableBatches = await getAllowedMenteeBatches();
-
-    return <RegisterForm availableBatches={availableBatches} />;
+export default function RegisterPage() {
+    return <RegisterAccountForm />;
 }
