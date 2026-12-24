@@ -1,4 +1,3 @@
-
 import { auth, signOut } from "@/auth";
 import { db } from "@/lib/db";
 import { redirect } from "next/navigation";
@@ -23,6 +22,24 @@ import { ProfileEditor } from "@/components/profile-editor";
 import { ConfirmMentorPreferencesButton } from "@/components/confirm-mentor-preferences-button";
 import { MentorPreferenceOrderEditor } from "@/components/mentor-preference-order-editor";
 import { MentorMenteeDirectory } from "@/components/mentor-mentee-directory";
+import { TopChoiceCard } from "@/components/top-choice-card";
+import { GoToTabButton } from "@/components/go-to-tab-button";
+import { MentorProfileCard } from "@/components/mentor-profile-card";
+
+// TODO: put the real mentor selection deadline here (Sri Lanka time, +05:30)
+const MENTOR_SELECTION_DEADLINE = new Date("2027-01-31T23:59:00+05:30");
+
+function getDeadlineInfo() {
+    const label = MENTOR_SELECTION_DEADLINE.toLocaleDateString("en-GB", {
+        day: "numeric",
+        month: "long",
+        year: "numeric",
+        timeZone: "Asia/Colombo",
+    });
+    const msLeft = MENTOR_SELECTION_DEADLINE.getTime() - Date.now();
+    const daysLeft = Math.ceil(msLeft / (1000 * 60 * 60 * 24));
+    return { label, daysLeft };
+}
 
 export default async function DashboardPage() {
     const session = await auth();
@@ -181,6 +198,8 @@ export default async function DashboardPage() {
         ? await getAcceptedMenteesForMentor()
         : await getAcceptedMentorsForMentee();
 
+    const deadline = getDeadlineInfo();
+
     return (
         <div className="min-h-screen bg-neutral-50/50 flex flex-col">
             <Navigation variant="dashboard" user={user} />
@@ -294,14 +313,24 @@ export default async function DashboardPage() {
                                             You are currently in the <strong>Preference Selection Phase</strong>. Please review the available mentors and select your top 5 choices. This helps us ensure the best possible match for your academic goals.
                                         </p>
 
-                                        <div className="grid gap-4 sm:grid-cols-2">
-                                            <div className="p-4 bg-muted/30 rounded-xl border border-dashed">
-                                                <div className="font-semibold text-gray-900 mb-1">Step 1</div>
-                                                <div className="text-sm text-gray-500">Go to "Select Mentors" tab</div>
+                                        <div className="space-y-3">
+                                            <h3 className="text-lg font-bold text-gray-900">What to do next</h3>
+
+                                            <div className="flex flex-wrap items-center gap-4 rounded-xl border-2 border-primary/30 bg-primary/5 p-4">
+                                                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-primary text-lg font-bold text-white">1</span>
+                                                <div className="flex-1">
+                                                    <div className="text-lg font-bold text-gray-900">Browse the mentors</div>
+                                                    <div className="text-sm text-gray-600">Open the "Select Mentors" tab and look through the available mentors.</div>
+                                                </div>
+                                                <GoToTabButton tab="select-mentors" label="Select Mentors" />
                                             </div>
-                                            <div className="p-4 bg-muted/30 rounded-xl border border-dashed">
-                                                <div className="font-semibold text-gray-900 mb-1">Step 2</div>
-                                                <div className="text-sm text-gray-500">Pick up to 5 Preferences</div>
+
+                                            <div className="flex items-center gap-4 rounded-xl border-2 border-primary/30 bg-primary/5 p-4">
+                                                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-primary text-lg font-bold text-white">2</span>
+                                                <div className="flex-1">
+                                                    <div className="text-lg font-bold text-gray-900">Pick up to 5 preferences</div>
+                                                    <div className="text-sm text-gray-600">Add your top mentors to your list and put them in your preferred order.</div>
+                                                </div>
                                             </div>
                                         </div>
                                     </div>
@@ -316,27 +345,35 @@ export default async function DashboardPage() {
                                             <div className="text-primary-foreground/80 text-sm">Selection Period</div>
                                         </div>
 
-                                        {user.role === 'MENTEE' && (
-                                            <div>
-                                                <div className="text-sm font-medium opacity-80 mb-2">Your Selections</div>
-                                                <div className="text-2xl font-bold">
-                                                    {user.menteeProfile?.selections?.length || 0} / 5
-                                                </div>
+                                        <div>
+                                            <div className="text-sm font-medium opacity-80 mb-2">Your Selections</div>
+                                            <div className="text-2xl font-bold">
+                                                {user.menteeProfile?.selections?.length || 0} / 5
+                                            </div>
+                                            {(allMentorSelectionsRejected || (user.menteeProfile as any)?.preferencesSubmitted) && (
                                                 <div className="text-xs mt-2 text-primary-foreground/80">
                                                     {allMentorSelectionsRejected
                                                         ? "All previous requests were rejected. Build a new list to apply again."
-                                                        : (user.menteeProfile as any)?.preferencesSubmitted
-                                                        ? "Preference order confirmed and locked"
-                                                        : "Draft only until you confirm"}
+                                                        : "Preference order confirmed and locked"}
                                                 </div>
-                                                <div className="w-full bg-white/20 h-2 rounded-full mt-3 overflow-hidden">
-                                                    <div
-                                                        className="bg-white h-full rounded-full transition-all duration-1000"
-                                                        style={{ width: `${((user.menteeProfile?.selections?.length || 0) / 5) * 100}%` }}
-                                                    />
-                                                </div>
+                                            )}
+                                            <div className="w-full bg-white/20 h-2 rounded-full mt-3 overflow-hidden">
+                                                <div
+                                                    className="bg-white h-full rounded-full transition-all duration-1000"
+                                                    style={{ width: `${((user.menteeProfile?.selections?.length || 0) / 5) * 100}%` }}
+                                                />
                                             </div>
-                                        )}
+                                        </div>
+
+                                        <div className="border-t border-white/20 pt-4">
+                                            <div className="text-sm font-medium opacity-80 mb-1">Mentor Selection Deadline</div>
+                                            <div className="text-xl font-bold">{deadline.label}</div>
+                                            <div className="text-xs mt-1 text-primary-foreground/80">
+                                                {deadline.daysLeft > 0
+                                                    ? `${deadline.daysLeft} day${deadline.daysLeft === 1 ? "" : "s"} left`
+                                                    : "Deadline has passed"}
+                                            </div>
+                                        </div>
                                     </div>
                                 </div>
                                 </div>
@@ -415,28 +452,24 @@ export default async function DashboardPage() {
                                 </h3>
                                 <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
                                     {user.menteeProfile.selections.map((s) => (
-                                        <div key={s.id} className="group bg-white p-4 rounded-xl border hover:border-primary/50 hover:shadow-md transition-all">
-                                            <div className="flex justify-between items-start mb-2">
-                                                <Badge variant="secondary" className="font-bold">Rank {s.rank}</Badge>
-                                                {s.rank === 1 && <span className="text-xs font-medium text-yellow-600 flex items-center gap-1">⭐ Top Pick</span>}
-                                            </div>
-                                            <div className="font-semibold text-gray-900 text-lg group-hover:text-primary transition-colors">
-                                                {s.mentor.user.name}
-                                            </div>
-                                            <div className="text-sm text-gray-500 mt-1 line-clamp-2">
-                                                {s.mentor.bio}
-                                            </div>
-                                            {s.status === "REJECTED" && (s as any).rejectionNote ? (
-                                                <div className="mt-3 rounded-lg border border-red-200 bg-red-50 p-3">
-                                                    <div className="text-xs font-semibold uppercase tracking-wide text-red-700">
-                                                        Rejection Note
-                                                    </div>
-                                                    <div className="mt-1 text-sm text-red-700">
-                                                        {(s as any).rejectionNote}
-                                                    </div>
-                                                </div>
-                                            ) : null}
-                                        </div>
+                                        <TopChoiceCard
+                                            key={s.id}
+                                            rank={s.rank}
+                                            status={s.status}
+                                            rejectionNote={(s as any).rejectionNote ?? null}
+                                            mentor={{
+                                                name: s.mentor.user.name || "Mentor",
+                                                email: s.mentor.user.email ?? null,
+                                                contactNumber: (s.mentor as any).contactNumber ?? null,
+                                                jobTitle: s.mentor.jobTitle ?? null,
+                                                organization: s.mentor.organization ?? null,
+                                                graduationYear: s.mentor.graduationYear ?? null,
+                                                linkedIn: s.mentor.linkedIn ?? null,
+                                                bio: s.mentor.bio ?? null,
+                                                expectations: s.mentor.expectations ?? null,
+                                                expertise: s.mentor.expertise ?? [],
+                                            }}
+                                        />
                                     ))}
                                 </div>
                             </div>
@@ -585,32 +618,20 @@ export default async function DashboardPage() {
                             <TabsContent value="browse-mentors" className="mt-6">
                                 <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
                                     {allMentors.filter(m => m.userId !== user.id).map((mentor) => (
-                                        <div key={mentor.userId} className="bg-white p-6 rounded-xl shadow-sm border hover:shadow-md transition-all">
-                                            <div className="flex items-center gap-3 mb-3">
-                                                <div className="h-10 w-10 rounded-full bg-primary/10 flex items-center justify-center text-primary font-bold">
-                                                    {mentor.name?.charAt(0)}
-                                                </div>
-                                                <div>
-                                                    <h3 className="font-semibold">{mentor.name}</h3>
-                                                    <div className="text-sm text-muted-foreground flex flex-col">
-                                                        <span>{mentor.jobTitle}</span>
-                                                        <span className="text-xs opacity-80">{mentor.organization}</span>
-                                                    </div>
-                                                </div>
-                                            </div>
-                                            <p className="text-sm text-gray-600 line-clamp-2 mt-2">{mentor.bio}</p>
-
-                                            <div className="mt-4">
-                                                <div className="text-xs font-semibold text-gray-500 mb-2 uppercase tracking-wide">Fields of Expertise</div>
-                                                <div className="flex flex-wrap gap-2">
-                                                    {mentor.interests?.map((exp: string) => (
-                                                        <Badge key={exp} variant="secondary" className="text-xs">
-                                                            {exp}
-                                                        </Badge>
-                                                    ))}
-                                                </div>
-                                            </div>
-                                        </div>
+                                        <MentorProfileCard
+                                            key={mentor.userId}
+                                            mentor={{
+                                                name: mentor.name || "Mentor",
+                                                email: mentor.email ?? null,
+                                                jobTitle: mentor.jobTitle || null,
+                                                organization: mentor.organization || null,
+                                                bio: mentor.bio || null,
+                                                interests: mentor.interests ?? [],
+                                                graduationYear: mentor.graduationYear || null,
+                                                linkedIn: mentor.linkedIn ?? null,
+                                                expectations: mentor.expectations ?? null,
+                                            }}
+                                        />
                                     ))}
                                     {allMentors.length <= 1 && (
                                         <div className="col-span-full text-center py-12 text-muted-foreground">
